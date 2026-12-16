@@ -119,11 +119,11 @@ ReplyParameters = getattr(telegram, "ReplyParameters", None)
 TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
 try:
     OWNER_ID = int(os.environ.get("TELEGRAM_OWNER_ID", "0").strip() or "0")
-except ValueError as exc:
-    raise ValueError("TELEGRAM_OWNER_ID must be an integer Telegram user ID") from exc
+except ValueError:
+    raise ValueError("TELEGRAM_OWNER_ID must be an integer Telegram user ID") from None
 
-BOT_VERSION = "1.0.0"
-VERSION_DATE = "2026-11-13"
+BOT_VERSION = "1.0.1"
+VERSION_DATE = "2026-12-16"
 
 BOT_NAME = "TELEGRAM INTELLIGENCE BOT"
 
@@ -401,7 +401,7 @@ BOT_COMMANDS: list[tuple[str, str]] = [
 #                  03 — LOGGING
 # =========================================================
 
-TOKEN_PATTERN = re.compile(r"\b\d{6,12}:[A-Za-z0-9_-]{30,}\b")
+TOKEN_PATTERN = re.compile(r"\d{6,12}(?::|%3[Aa])[A-Za-z0-9_-]{30,}")
 
 
 class RedactingFormatter(logging.Formatter):
@@ -542,7 +542,7 @@ HELP_TOPICS: dict[str, tuple[str, str]] = {
         "• 🔗 تحلیل لینک‌های t.me\n"
         "• 🧬 رمزگشایی File ID (نوع فایل و دیتاسنتر)\n"
         "• 🕒 ساعت و تاریخ شمسی/میلادی\n\n"
-        "همه‌ی ابزارها محلی کار می‌کنند و از هیچ API خارجی استفاده نمی‌کنند."
+        "تحلیل لینک، تبدیل آیدی و بررسی ساختار File ID محلی است؛ جستجو از تلگرام هم استفاده می‌کند."
     ),
     "limits": (
         "⚠️ محدودیت‌های Bot API",
@@ -3172,11 +3172,11 @@ def parse_poll(message: Message, opts: Options) -> list[Section]:
     sec.add("👥", "مجموع آرا", total, inline=True)
     options = list(poll.options or [])
     sec.add_lines("🗳", "گزینه‌ها", [describe_poll_option(o, i, total) for i, o in enumerate(options, 1)], limit=12)
-    correct = getattr(poll, "correct_option_id", None)
-    if correct is None:
-        ids = getattr(poll, "correct_option_ids", None)
-        if ids:
-            correct = ", ".join(str(i) for i in ids)
+    if hasattr(poll, "correct_option_ids"):
+        ids = poll.correct_option_ids or ()
+        correct = ", ".join(str(i) for i in ids) or None
+    else:
+        correct = getattr(poll, "correct_option_id", None)
     sec.add_opt("✅", "گزینه‌ی درست (شمارش از ۰)", correct, as_code=True)
     sec.add_opt("💡", "توضیح پاسخ", getattr(poll, "explanation", None))
     sec.add_opt("⏳", "مدت باز بودن (ثانیه)", getattr(poll, "open_period", None), inline=True)
@@ -3964,11 +3964,11 @@ def decode_file_id(file_id: str) -> Optional[dict[str, Any]]:
     try:
         raw = base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
         decoded = rle_decode(raw)
-        if len(decoded) < 8:
+        if len(decoded) < 9:
             return None
         major = decoded[-1]
         minor = decoded[-2] if major >= 4 else 0
-        type_raw, dc_id = struct.unpack("<iB", decoded[:5])
+        type_raw, dc_id = struct.unpack("<ii", decoded[:8])
         type_id = type_raw & 0x00FFFFFF
         return {
             "type_id": type_id,
@@ -4120,7 +4120,7 @@ def close_row() -> list[InlineKeyboardButton]:
 
 
 def is_owner(user_id: Optional[int]) -> bool:
-    return user_id is not None and int(user_id) == int(OWNER_ID)
+    return OWNER_ID > 0 and user_id == OWNER_ID
 
 
 def kb_main(user_id: Optional[int] = None) -> InlineKeyboardMarkup:
@@ -4517,7 +4517,7 @@ async def send_html(
         if message is not None:
             return message
     if err is not None:
-        log.warning("send_message failed (%s): %s", chat_id, type(err).__name__)
+        log.warning("send_message failed: %s", type(err).__name__)
     return None
 
 
@@ -4588,7 +4588,7 @@ async def send_report(
 ) -> Optional[Message]:
     """Paginate a report and send/edit the first page with glass buttons."""
     pages = report.paginate() if isinstance(report, Report) else list(report)
-    key = PAGES.put({"pages": pages, "rows": rows or [], "owner": owner_id})
+    key = PAGES.put({"pages": pages, "rows": rows or [], "chat_id": chat_id})
     markup = page_markup(key, 0, pages, rows)
     if edit_query is not None:
         message = await edit_or_send(bot, edit_query, pages[0], markup)
@@ -5718,6 +5718,15 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     if route is None:
         await answer_cb(query, "این دکمه دیگر معتبر نیست؛ منو را دوباره باز کن.", True)
         return
+    if query.message is None:
+        await answer_cb(query, "این دکمه دیگر در دسترس نیست.", True)
+        return
+    if not is_private_query(query) and (
+        parts[0] in {"a", "h", "s", "sc", "sel"}
+        or data in {"m:settings", "m:chats"}
+    ):
+        await answer_cb(query, "این بخش را در گفتگوی خصوصی ربات باز کن.", True)
+        return
     wait = RATE.check(query.from_user.id, "cb", 30, 10)
     if wait > 0:
         await answer_cb(query, f"⏳ کمی آرام‌تر؛ {int(wait) + 1} ثانیه صبر کن.", True)
@@ -5732,7 +5741,7 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     except ApplicationHandlerStop:
         raise
     except (ValueError, IndexError):
-        log.info("Invalid callback payload: %s", data[:40])
+        log.info("Invalid callback payload")
         await send_html(context.bot, msg_chat_id(query), "⚠️ داده‌ی این دکمه نامعتبر یا قدیمی است.", kb([close_row()]))
     except Exception as exc:
         log.exception("Callback failure (%s): %s", parts[0], type(exc).__name__)
@@ -6021,7 +6030,7 @@ async def cb_page(update: Update, context: ContextTypes.DEFAULT_TYPE, query: Any
     key = parts[1]
     index = to_int(parts[2])
     entry = PAGES.get(key)
-    if not entry:
+    if not entry or entry["chat_id"] != msg_chat_id(query):
         await edit_or_send(context.bot, query, "⌛ این گزارش منقضی شده است؛ دوباره آن را درخواست کن.", kb([back_row()]))
         return
     pages = entry["pages"]
@@ -6039,8 +6048,13 @@ async def cb_close(update: Update, context: ContextTypes.DEFAULT_TYPE, query: An
         await edit_or_send(context.bot, query, "✖️ بسته شد.", None)
 
 
+def cached_message(query: Any, key: str) -> Optional[Message]:
+    message = MSGS.get(key)
+    return message if message is not None and message.chat.id == msg_chat_id(query) else None
+
+
 async def cb_msg_json(update: Update, context: ContextTypes.DEFAULT_TYPE, query: Any, parts: list[str], opts: Options) -> None:
-    message = MSGS.get(parts[1])
+    message = cached_message(query, parts[1])
     chat_id = msg_chat_id(query)
     if message is None:
         await send_html(context.bot, chat_id, "⌛ این پیام از حافظه‌ی موقت حذف شده؛ دوباره آن را بفرست.", kb([close_row()]))
@@ -6050,7 +6064,7 @@ async def cb_msg_json(update: Update, context: ContextTypes.DEFAULT_TYPE, query:
 
 
 async def cb_msg_inspect(update: Update, context: ContextTypes.DEFAULT_TYPE, query: Any, parts: list[str], opts: Options) -> None:
-    message = MSGS.get(parts[1])
+    message = cached_message(query, parts[1])
     chat_id = msg_chat_id(query)
     if message is None:
         await send_html(context.bot, chat_id, "⌛ این پیام از حافظه‌ی موقت حذف شده؛ دوباره آن را بفرست.", kb([close_row()]))
@@ -6097,7 +6111,7 @@ async def resend_media(bot: Any, chat_id: int, message: Message, thread_id: Opti
 
 
 async def cb_file(update: Update, context: ContextTypes.DEFAULT_TYPE, query: Any, parts: list[str], opts: Options) -> None:
-    message = MSGS.get(parts[1])
+    message = cached_message(query, parts[1])
     action = parts[2]
     chat_id = msg_chat_id(query)
     thread = msg_thread_id(query)
@@ -6863,7 +6877,7 @@ async def cb_admin(update: Update, context: ContextTypes.DEFAULT_TYPE, query: An
         else:
             sec.add("⚠️", "getMe", explain_error(err))
         if info is not None:
-            sec.add("🕸", "Webhook", info.url or "تنظیم نشده (Long Polling ✅)", as_code=True)
+            sec.add("🕸", "Webhook", "تنظیم شده" if info.url else "تنظیم نشده (Long Polling ✅)", as_code=True)
             sec.add("📬", "به‌روزرسانی‌های در انتظار", info.pending_update_count, inline=True)
             if getattr(info, "last_error_message", None):
                 sec.add("⚠️", "آخرین خطای Webhook", info.last_error_message)
@@ -6927,7 +6941,7 @@ async def on_my_chat_member(update: Update, context: ContextTypes.DEFAULT_TYPE) 
     )
     was_member = old_status in (ChatMemberStatus.MEMBER, ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.OWNER)
     await dbx(db_upsert_known_chat, chat, str(new_status), is_member_now, actor.id if actor else None)
-    log.info("my_chat_member: chat=%s type=%s %s -> %s", chat.id, chat.type, old_status, new_status)
+    log.info("my_chat_member: type=%s %s -> %s", chat.type, old_status, new_status)
     opts = await load_options(actor.id if actor else None)
 
     if is_member_now and not was_member:
@@ -6981,7 +6995,7 @@ async def on_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
     if isinstance(update, Update) and update.effective_chat is not None:
         with contextlib.suppress(Exception):
             await send_html(context.bot, update.effective_chat.id, "⚠️ خطای داخلی رخ داد؛ لطفاً دوباره تلاش کن.", None)
-    if RATE.check(OWNER_ID, "errnotify", 1, 120) == 0:
+    if OWNER_ID > 0 and RATE.check(OWNER_ID, "errnotify", 1, 120) == 0:
         with contextlib.suppress(Exception):
             await send_html(context.bot, OWNER_ID, f"⚠️ خطای مدیریت‌نشده: <code>{esc(type(error).__name__)}</code> (جزئیات در لاگ)", None)
 
@@ -7078,8 +7092,7 @@ async def post_init(app: Application) -> None:
         app.bot.set_my_short_description,
         "ابزار پیشرفته‌ی بررسی اطلاعات کاربر، گروه، کانال، پیام و فایل در تلگرام",
     )
-    me = app.bot
-    log.info("Bot started as @%s (id=%s) — %s v%s", me.username, me.id, BOT_NAME, BOT_VERSION)
+    log.info("Bot started — %s v%s", BOT_NAME, BOT_VERSION)
 
 
 def main() -> None:
@@ -7159,6 +7172,10 @@ def run_selftest() -> int:
             assert db_count_history(user.id) == 1
             db_upsert_known_chat(group, "member", True, user.id)
             db_bump_stat("x")
+            init_db()  # Reopening an existing installation must preserve user data.
+            assert db_get_settings(user.id)["date_mode"] == "jalali"
+            assert db_count_history(user.id) == 1
+            assert db_get_selected_chat(bot_user.id, row) is None
             assert db_collect_stats()["selected"] == 1
             try:
                 db_set_setting(user.id, "evil'; DROP TABLE settings;--", "1")
@@ -7222,13 +7239,20 @@ def run_selftest() -> int:
             "location": make(location=Location(35.7, 51.4, live_period=60)),
             "contact": make(contact=Contact("+989000000000", "Ali", user_id=user.id)),
             "dice": make(dice=Dice(64, "🎰")),
-            "poll": make(poll=Poll("1", "Q?", (PollOption("a", 1), PollOption("b", 2)), 3, False, True, "regular", False)),
+            "poll": make(poll=Poll(
+                "1", "Q?", (PollOption("a", 1, persistent_id="a"), PollOption("b", 2, persistent_id="b")),
+                3, False, True, "quiz", True, allows_revoting=False, members_only=False,
+                correct_option_ids=[0, 1],
+            )),
         }
         for key, message in samples.items():
             assert key in detect_message_types(message), key
             sections = build_message_sections(message, Options())
             assert sections, key
             body = "\n".join(r for s in sections for r in s.rows)
+            if key == "poll":
+                assert "0, 1" in body
+            assert "تحلیل این بخش با خطا" not in body, key
             assert "<script" not in body
         slot = "\n".join(r for s in build_message_sections(samples["dice"], Options()) for r in s.rows)
         assert "جکپات" in slot
@@ -7261,7 +7285,8 @@ def run_selftest() -> int:
         return parsed["ids"]["message_id"] == 10 and parsed["forward"]["user_id_available"] is False
 
     def t_fileid() -> bool:
-        payload = struct.pack("<iB", 2, 4) + bytes(range(1, 11)) + bytes([30, 4])
+        # RLE encodes each run of three zero bytes as 00 03.
+        payload = b"\x02\x00\x03\x04\x00\x03" + bytes(range(1, 11)) + bytes([30, 4])
         token = base64.urlsafe_b64encode(payload).decode().rstrip("=")
         info = decode_file_id(token)
         return info is not None and info["dc_id"] == 4 and info["type_id"] == 2
@@ -7295,6 +7320,24 @@ def run_selftest() -> int:
         ids = {r.request_id for r in requests}
         return bool(created) and ids >= {RQ_CH_CREATED, RQ_GR_CREATED}
 
+    def t_private_callbacks() -> bool:
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock
+
+        async def check_private() -> None:
+            for data in ("a:home", "h:l:0", "s:wy", "sc:l:0", "sel:home", "m:settings", "m:chats"):
+                query = SimpleNamespace(data=data, from_user=user, message=make(chat=group), answer=AsyncMock())
+                await on_callback(SimpleNamespace(callback_query=query), None)
+                query.answer.assert_awaited_once()
+                assert query.answer.await_args.kwargs["show_alert"]
+
+        original = make(text="private")
+        key = MSGS.put(original)
+        assert cached_message(SimpleNamespace(message=original), key) is original
+        assert cached_message(SimpleNamespace(message=make(chat=group)), key) is None
+        asyncio.run(check_private())
+        return not is_owner(0)
+
     def t_register() -> bool:
         app = Application.builder().token("123456789:" + "A" * 35).build()
         register_handlers(app)
@@ -7306,7 +7349,7 @@ def run_selftest() -> int:
         return total >= len(COMMAND_HANDLERS) + 5
 
     def t_redaction() -> bool:
-        record = logging.LogRecord("x", logging.INFO, __file__, 1, "token 123456789:" + "A" * 35 + " leaked", None, None)
+        record = logging.LogRecord("x", logging.INFO, __file__, 1, "/bot123456789:" + "A" * 34 + "-/getMe 123456789%3A" + "A" * 35, None, None)
         return "AAAA" not in RedactingFormatter("%(message)s").format(record)
 
     for name, func in [
@@ -7316,7 +7359,7 @@ def run_selftest() -> int:
         ("پیام‌های سرویس", t_service), ("گزارش چت", t_chat_report), ("بررسی مالکیت", t_ownership),
         ("خروجی JSON", t_json), ("رمزگشایی File ID", t_fileid), ("لینک و تبدیل آیدی", t_links),
         ("اعتبار callback_data و مسیرها", t_callbacks), ("انتخابگر KeyboardButtonRequestChat", t_selector),
-        ("ثبت هندلرها", t_register), ("حذف توکن از لاگ", t_redaction),
+        ("منوهای خصوصی", t_private_callbacks), ("ثبت هندلرها", t_register), ("حذف توکن از لاگ", t_redaction),
     ]:
         check(name, func)
 

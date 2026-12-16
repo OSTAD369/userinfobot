@@ -1,168 +1,155 @@
-# ⚡ Telegram Intelligence Bot
+<!-- coderabbit-ai-generated:v1 -->
 
-<p align="center">
-  <strong>A feature-rich Telegram bot for inspecting messages, users, chats, forwards, media and Bot API metadata.</strong><br>
-  <em>Built with Python · Async · python-telegram-bot · SQLite</em>
-</p>
+<!-- coderabbit-ai-generated-section:v1:76094a29ab7f52f53124a9960498dda143ecabcf82f0eabe56b8509e7198d666 -->
 
-<p align="center">
-  <a href="https://github.com/OSTAD369">GitHub: OSTAD369</a> ·
-  <a href="https://t.me/ounen">Telegram: @ounen</a>
-</p>
+# Telegram Intelligence Bot | ربات اطلاعات تلگرام
 
----
+**یک پیام را برای ربات بفرستید یا روی آن `/get` بزنید.** ربات اطلاعاتی را که تلگرام همراه پیام فرستاده به گزارش فارسی صفحه‌بندی‌شده تبدیل می‌کند. می‌توانید منشأ فوروارد، مشخصات فایل و شناسه‌های پیام را کنار هم ببینید یا برای بررسی فنی، خروجی JSON بگیرید.
 
-## ✨ About the project
+[دانلود بستهٔ ۱٫۰٫۱](https://github.com/OSTAD369/userinfobot/releases/download/v1.0.1/userinfobot-1.0.1.zip) · [اسکریپت تک‌فایلی](https://github.com/OSTAD369/userinfobot/releases/download/v1.0.1/telegram_intelligence_bot.py) · [SHA-256](https://github.com/OSTAD369/userinfobot/releases/download/v1.0.1/SHA256SUMS) · [همهٔ نسخه‌ها](https://github.com/OSTAD369/userinfobot/releases) · [امنیت](SECURITY.md)
 
-**Telegram Intelligence Bot** is an ambitious, carefully assembled Python project created by **OSTAD369**. It brings a broad set of Telegram inspection and reporting tools into one interactive bot, with a Persian-first interface, inline menus, structured reports and local SQLite storage.
+<!-- coderabbit-ai-generated:v1 -->
 
-This is a hands-on project built around the Telegram Bot API and the `python-telegram-bot` framework. The goal is to make the information Telegram actually exposes to bots easier to inspect, understand and export — without pretending to access private data that Telegram does not provide.
+<!-- coderabbit-ai-generated-section:v1:dcb8f032e847f0436c2f317bc1b1586046122893c34c2205d2e8f50144546ca2 -->
 
-> A lot of functionality, one codebase, and a serious focus on practical details. This is a showcase project by **OSTAD369**.
+**Python 3.11+ · python-telegram-bot 22.8 · SQLite · Long polling**
 
-## 🚀 Features
+<!-- /coderabbit-ai-generated:v1 -->
+ساختهٔ [OSTAD369](https://github.com/OSTAD369) · [ارتباط در تلگرام](https://t.me/ounen) · [مجوز GNU GPL v3](LICENSE)
 
-- User and bot profile information available through the Telegram Bot API
-- Chat, group and channel information, including available membership and administrator details
-- Message inspection and reply analysis
-- Forward-origin inspection, including correct handling of hidden forward senders
-- Parsing of many message types: text, photo, video, animation, document, audio, voice, sticker, location, venue, contact, poll, dice, game, payments and service messages where supported by the installed Bot API library
-- Message entities, captions, reply markup and available file metadata
-- Profile-photo listing and optional temporary file processing
-- Structured JSON output and paginated HTML-style Telegram reports
-- Telegram link parsing and chat-ID format conversion helpers
-- Jalali and Gregorian date formatting
-- Inline keyboards, settings, local history and SQLite caching
-- Logging with token redaction and an offline self-test suite
+> ربات فقط داده‌های در دسترس از طریق Telegram Bot API را می‌بیند. انتخاب یک چت، دسترسی به آرشیو آن نمی‌دهد. اگر فرستندهٔ فوروارد مخفی باشد، فقط نام نمایشیِ دریافتی گزارش می‌شود. ربات شمارهٔ مخفی، IP، رمز یا زمان آخرین بازدید را پیدا نمی‌کند.
 
-Feature availability depends on the message fields Telegram sends to the bot, the bot's permissions and the installed Bot API library version.
+## نصب و اولین اجرا
 
-## 🧰 Tech stack
+یک پوشهٔ خصوصی و قابل نوشتن، Python با `pip`، `venv` و `sqlite3` و برای اجرای زنده دسترسی شبکه به تلگرام لازم است. سرور وب و دیتابیس جداگانه لازم نیست.
 
-- Python 3.11+
-- `python-telegram-bot` 22.x (async API)
-- SQLite3 (Python standard library)
-- Long polling
-
-## 📦 Setup
-
-### 1. Get the project
+۱. بستهٔ ZIP بالا را باز کنید و وارد پوشهٔ حاوی اسکریپت شوید. اگر هر دو فایل و `SHA256SUMS` را در یک پوشه گرفته‌اید، قبل از استخراج با `sha256sum -c SHA256SUMS` یا `shasum -a 256 -c SHA256SUMS` بررسی کنید. در PowerShell مقدار `Get-FileHash .\userinfobot-1.0.1.zip -Algorithm SHA256` را با سطر متناظر مقایسه کنید. برای دریافت از Git:
 
 ```bash
-git clone https://github.com/OSTAD369/telegram-intelligence-bot.git
-cd telegram-intelligence-bot
+git clone --branch v1.0.1 https://github.com/OSTAD369/userinfobot.git
+cd userinfobot
 ```
 
-### 2. Create a virtual environment
+۲. محیط مجازی بسازید. در Linux و macOS:
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
+source .venv/bin/activate
 ```
 
-Activate it:
-
-- Windows PowerShell: `.venv\Scripts\Activate.ps1`
-- macOS / Linux: `source .venv/bin/activate`
-
-### 3. Install dependencies
-
-```bash
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-### 4. Configure credentials
-
-Create a `.env` file from `.env.example`, then set the values in your shell. The project intentionally does not load `.env` automatically; export the variables before running it.
-
-**Windows PowerShell:**
+در Windows PowerShell:
 
 ```powershell
-$env:TELEGRAM_BOT_TOKEN="YOUR_NEW_BOT_TOKEN"
-$env:TELEGRAM_OWNER_ID="YOUR_NUMERIC_TELEGRAM_USER_ID"  # optional
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
 ```
 
-**macOS / Linux:**
+۳. در همان محیط وابستگی را نصب و تست آفلاین را اجرا کنید:
 
 ```bash
-export TELEGRAM_BOT_TOKEN="YOUR_NEW_BOT_TOKEN"
-export TELEGRAM_OWNER_ID="YOUR_NUMERIC_TELEGRAM_USER_ID"  # optional
-```
-
-Create a bot with [@BotFather](https://t.me/BotFather) if you do not already have one. If `TELEGRAM_OWNER_ID` is left empty or set to `0`, owner-only features are not assigned to a personal account.
-
-### 5. Start the bot
-
-```bash
-python telegram_intelligence_bot.py
-```
-
-## ⌨️ Commands
-
-| Command | Purpose |
-|---|---|
-| `/start` | Start the bot and open the main menu |
-| `/help` | Show the command guide |
-| `/get` | Inspect a replied-to user, message or chat |
-| `/id` | Show numeric IDs |
-| `/info` | Generate a user report |
-| `/user` | Look up a user by ID, username or reply (subject to API access) |
-| `/chat` | Inspect a group or channel |
-| `/forward` | Inspect a forwarded message's origin |
-| `/reply` | Inspect the author of a replied-to message |
-| `/photo` | View available profile photos |
-| `/json` | Export structured JSON |
-| `/version` | Show version information |
-| `/menu` | Open the interactive menu |
-
-The bot also includes interactive menu actions and additional owner-oriented commands/features when an owner ID is configured.
-
-## 🔐 Privacy, security and Telegram API limits
-
-- **Never commit your real bot token, `.env` file, database, logs or backups.**
-- The bot can only inspect information Telegram makes available to it. It cannot reveal a user's phone number, IP address, email, password, contacts, private chats, account creation date or last-seen status unless Telegram explicitly provides relevant information through a supported interaction.
-- Hidden forward senders remain hidden; the bot does not guess their identity.
-- The bot's local SQLite database may contain user IDs, chat IDs, message metadata, settings and inspection history from your own bot usage. Keep it private and do not upload it to a public repository.
-- Obtain appropriate consent and follow Telegram's terms and applicable privacy laws before collecting, storing or sharing data.
-
-## 🧪 Self-test
-
-The source includes an offline self-test that uses synthetic Telegram objects and a temporary database:
-
-```bash
+python -m pip install -r requirements.txt
 python telegram_intelligence_bot.py --selftest
 ```
 
-It does not require a real bot token or connect to Telegram.
+اگر فقط فایل Python را گرفته‌اید، به جای دستور نصب بالا `python -m pip install python-telegram-bot==22.8` را اجرا کنید. این فایل سورس قابل اجراست و Python و کتابخانه را در خود ندارد. تست از اشیای ساختگی و دیتابیس موقت استفاده می‌کند؛ نتیجهٔ مورد انتظار `19/19` است. برای تست از `python -O` استفاده نکنید چون بررسی‌های `assert` غیرفعال می‌شوند.
 
-## 🗂 Repository contents
+۴. در [BotFather](https://t.me/BotFather) با `/newbot` ربات بسازید. [نمونهٔ محیط](.env.example) صرفاً الگوست؛ فایل `.env` خودکار خوانده نمی‌شود.
 
-```text
-telegram-intelligence-bot/
-├── telegram_intelligence_bot.py
-├── requirements.txt
-├── .env.example
-├── .gitignore
-├── README.md
-├── LICENSE
-├── SECURITY.md
-└── CONTRIBUTING.md
+| متغیر محیطی | کاربرد |
+|---|---|
+| `TELEGRAM_BOT_TOKEN` | توکن الزامی برای اجرای زنده؛ آن را در کد یا تاریخچهٔ فرمان‌ها ننویسید. |
+| `TELEGRAM_OWNER_ID` | شناسهٔ عددی مثبت **کاربر** مالک؛ خالی یا `0` یعنی پنل غیرفعال. برای دریافت شناسه ابتدا بدون مالک اجرا کنید، در خصوصی `/id` بزنید و بعد از تنظیم مقدار، ربات را دوباره اجرا کنید. |
+
+در Bash:
+
+```bash
+read -rsp 'Bot token: ' TELEGRAM_BOT_TOKEN; echo
+export TELEGRAM_BOT_TOKEN
+export TELEGRAM_OWNER_ID=0
+python telegram_intelligence_bot.py
 ```
 
-## 🤝 Contributing
+در PowerShell 7:
 
-Bug reports, reproducible issues, documentation improvements and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and never include credentials, personal data, private chat exports or database files in an issue or pull request.
+```powershell
+$env:TELEGRAM_BOT_TOKEN = Read-Host 'Bot token' -MaskInput
+$env:TELEGRAM_OWNER_ID = '0'
+python .\telegram_intelligence_bot.py
+```
 
-## 📜 License
+۵. در خصوصی `/start` بزنید. ربات هنگام راه‌اندازی فهرست فرمان‌ها و توضیح کوتاه را در تلگرام تنظیم می‌کند و به‌روزرسانی‌های در صف را دور نمی‌ریزد. فقط یک نمونه را با هر توکن اجرا کنید. برای توقف از `Ctrl+C` استفاده کنید.
 
-Released under the MIT License. See [LICENSE](LICENSE).
+## راهنمای فرمان‌ها
 
-## 👨‍💻 Creator
+| فرمان | رفتار و نمونه |
+|---|---|
+| `/start` | شروع مجدد تعامل و پاک‌کردن حالت ورودی؛ `/start chats` در خصوصی انتخابگر چت را باز می‌کند. |
+| `/menu` | بازکردن منوی دکمه‌ای؛ برای ابزارهای شخصی در خصوصی استفاده کنید. |
+| `/help` | راهنمای موضوعی فرمان‌ها، ابزارها و محدودیت‌ها. |
+| `/version` | نسخه و اطلاعات برنامه. |
+| `/get` | روی ریپلای: گزارش کامل پیام. بدون ریپلای: حساب خودتان در خصوصی و گزارش چت در گروه یا کانال. |
+| `/id` | شناسه‌های در دسترس کاربر، چت و پیام؛ برای بررسی شناسه‌های پیام دیگر روی آن ریپلای کنید. |
+| `/user` | گزارش کاربر طبق تنظیمات؛ خودتان، نویسندهٔ پیام ریپلای‌شده یا مثلاً `/user 123456789`. |
+| `/info` | همان انتخاب کاربر، با جزئیات کامل حتی در حالت خلاصه. |
+| `/chat` | چت فعلی، مبدأ چت در ریپلای یا ورودی مثل `/chat @example_channel`؛ در خصوصی مقصد را مشخص کنید. |
+| `/forward` | روی پیام فورواردشده: نوع مبدأ، تاریخ اصلی، نام، شناسه یا امضای موجود. |
+| `/reply` | روی پیام موردنظر: بررسی نویسنده یا چت فرستنده در حد داده‌های پیام. |
+| `/photo` | عکس‌های قابل مشاهدهٔ خودتان یا کاربر انتخابی با ریپلای، آیدی یا نام کاربری شناخته‌شده. |
+| `/json` | ریپلای: دادهٔ پیام؛ بدون مقصد: کاربر در خصوصی یا چت جاری؛ `/json 123456789` برای کاربر و `/json @example_channel` برای چت. |
+| `/admin` | پنل مالک فقط در گفت‌وگوی خصوصی. |
 
-**OSTAD369**  
-GitHub: <https://github.com/OSTAD369>  
-Telegram: [@ounen](https://t.me/ounen)
+## از منو چه می‌توان گرفت؟
 
----
+- **پیام و فوروارد:** در خصوصی یک عکس با کپشن بفرستید. گزارش، اندازه‌های عکس، شناسه‌های فایل، کپشن، لینک‌ها و منشن‌ها را نشان می‌دهد. روی همان پیام `/json` بزنید تا `ids`، `types`، `forward`، `file_ids` و `raw_message` را ببینید. خروجی کوتاه داخل پیام و خروجی بلند به‌صورت فایل ارسال می‌شود. در گروه، گزارش و فایل برای اعضای همان چت قابل مشاهده‌اند.
+- **انواع محتوا:** متن، عکس، ویدیو، گیف، سند، آهنگ، ویس، ویدیوپیام، استیکر، موقعیت ثابت و زنده، مکان، مخاطب، نظرسنجی و آزمون، تاس، بازی، Web App، اشتراک کاربر و چت، فاکتور، پرداخت و بازپرداخت. برای Passport فقط نوع و تعداد مدارک گزارش می‌شود. رویدادهایی مثل عضویت، تغییر عنوان، پین و تاپیک در صورت دریافت قابل تحلیل‌اند؛ برخی فیلدهای جدید فقط نمایش عمومی دارند.
+- **کاربر و ربات:** شناسه، نام، زبان، وضعیت Premium، قابلیت‌های اعلام‌شدهٔ ربات، عضویت و مجوزها در صورت دسترسی. جستجوی `@username` کاربر به حافظهٔ محلی و دسترسی ربات وابسته است؛ نام کاربری ممکن است عوض شده باشد. برای تشخیص کاربر، ریپلای یا انتخابگر را ترجیح دهید.
+- **عکس و فایل:** مرور عکس‌های پروفایل، اندازه‌ها، آلبوم تا ۱۰ عکس، کپی File ID، فایل اصلی و هش SHA-256 برای عکس‌های قابل دریافت، و ارسال مجدد رسانهٔ پشتیبانی‌شده. پردازش موقت سقف ۸ MiB دارد؛ اگر اندازه از ابتدا معلوم نباشد، بعد از دانلود بررسی می‌شود.
+- **گروه و کانال:** وضعیت ربات، تعداد اعضا، مدیران، نقش درخواست‌کننده، مجوزها و عکس چت در صورت دسترسی. انتخابگر تلگرام فیلترهایی برای سازنده، مدیر، گروه عمومی، گروه تاپیک‌دار و چت دارای ربات دارد. گزینهٔ «افزودن ربات» می‌تواند مجوز مدیریت درخواست کند. چت‌های انتخابی را می‌توانید دوباره بررسی یا حذف کنید. انتخابگر فقط موارد انتخاب‌شده را می‌فرستد؛ مالکیت بدون شواهد کافی تأیید نمی‌شود.
+- **ابزارها:** انتخاب کاربر یا ربات، جستجو، نمایش شناسه‌ها، ساعت و تاریخ، تبدیل شناسهٔ کوتاه و فرم `-100…`، تجزیهٔ محلی لینک‌های عمومی، دعوت، استیکر، ایموجی و `tg://`. مثلاً `t.me/c/1234567890/55` به شناسهٔ چت `-1001234567890` و پیام `55` تجزیه می‌شود؛ محتوای پیام واکشی نمی‌شود. **تحلیل File ID آزمایشی است** و نوع، مرکز داده و نسخهٔ احتمالی را از ساختار رشته می‌خواند.
+- **پنل مالک:** آمار، چت‌های شناخته‌شده، سلامت اتصال و وضعیت webhook، بهینه‌سازی SQLite با `VACUUM`، دریافت ۱۲۰ خط آخر لاگ و پیام همگانی متنی با پیش‌نمایش و تأیید. گیرندگان از کاربران غیربات با تعامل خصوصی و بدون علامت مسدودی انتخاب می‌شوند. تعیین مالک استفادهٔ عادی دیگران را محدود نمی‌کند.
 
-<p align="center"><strong>Crafted with Python, persistence and a love for building useful tools — OSTAD369.</strong></p>
+### تنظیمات و داده‌ها
+
+در **منو ← تنظیمات** پنج کلید پیش‌فرض روشن‌اند: بررسی خودکار خصوصی، ثبت تاریخچه، نمایش دکمهٔ JSON، نمایش جزئیات Entity و اعلان خصوصی افزودن ربات به چت. تاریخ پیش‌فرض شمسی و میلادی است و می‌توان یکی را انتخاب کرد. جزئیات از «کامل» به «خلاصه» تغییر می‌کند. امکان بازنشانی تنظیمات وجود دارد. خاموش‌کردن دکمهٔ JSON فرمان `/json` را غیرفعال نمی‌کند.
+
+- تاریخچه خلاصه، نام و شناسه‌ها را نگه می‌دارد. هنگام ثبت مورد جدید برای هر کاربر، موارد قدیمی‌تر از ۹۰ روز و مازاد بر ۳۰۰ مورد همان کاربر حذف می‌شوند. خاموش‌کردن ثبت، سوابق قبلی را پاک نمی‌کند.
+- «پاک‌کردن اطلاعات من» تاریخچه، چت‌های ذخیره‌شده و تنظیمات را پاک می‌کند. کش کاربران، چت‌های شناخته‌شده، آمار، لاگ‌ها و نسخه‌های پشتیبان جدا هستند. پیام کامل ممکن است موقتاً در حافظه و در خروجی JSON باشد؛ اطلاعات خصوصی را در گروه آزمایش نکنید.
+- پیام‌ها، صفحات و بعضی دکمه‌ها به حافظهٔ محدود فرایند وابسته‌اند. پس از راه‌اندازی مجدد یا خروج از کش، گزارش را دوباره بگیرید. محدودیت نرخ درخواست اعمال می‌شود.
+
+## فایل‌ها و نگهداری
+
+| مسیر | نقش |
+|---|---|
+| [telegram_intelligence_bot.py](telegram_intelligence_bot.py) | نقطهٔ ورود؛ تنظیمات و لاگ، ابزارهای تاریخ و گزارش، SQLite، تحلیل کاربر/چت/پیام، منوها، مدیریت، ثبت هندلرها و تست داخلی. |
+| [requirements.txt](requirements.txt) و [.env.example](.env.example) | وابستگی مستقیم و نمونهٔ تنظیمات. وابستگی‌های غیرمستقیم را pip نصب می‌کند. |
+| [.gitignore](.gitignore) و [SECURITY.md](SECURITY.md) | استثناهای Git و راه گزارش خصوصی مشکل. |
+| [GITHUB_UPLOAD_FA.md](GITHUB_UPLOAD_FA.md) و [LICENSE](LICENSE) | راهنمای بسته‌بندی و متن مجوز. |
+| `telegram_intelligence.db` | کنار اسکریپت ساخته می‌شود؛ جداول `users_cache`، `selected_chats`، `inspection_history`، `settings`، `known_chats` و `bot_stats`. |
+| `telegram_intelligence.log` | لاگ چرخشی کنار اسکریپت، حدود ۲ مگابایت با حداکثر ۳ فایل قبلی؛ حتی اجرای تست می‌تواند لاگ بسازد. |
+
+### پشتیبان‌گیری، ارتقا و بازگشت
+
+۱. ربات را متوقف کنید. در پوشهٔ اسکریپت، برای دیتابیس موجود از API پشتیبان SQLite استفاده کنید. نام مقصد باید جدید و خارج از مسیر انتشار باشد. این روش داده‌های ثبت‌شده در WAL را هم می‌خواند.
+
+```bash
+python -c "import sqlite3; s=sqlite3.connect('file:telegram_intelligence.db?mode=ro', uri=True); d=sqlite3.connect('../bot-backup.db'); s.backup(d); print(d.execute('PRAGMA integrity_check').fetchone()); d.close(); s.close()"
+```
+
+۲. نتیجه باید `('ok',)` باشد. کد قبلی و پشتیبان را خصوصی نگه دارید. ZIP جدید را در پوشه‌ای تازه باز کنید، وابستگی‌ها را نصب و تست آفلاین را اجرا کنید. یک کپی از پشتیبان خودتان را با نام `telegram_intelligence.db` کنار اسکریپت جدید بگذارید. از دیتابیس انتشار قدیمی `source` استفاده نکنید.
+
+۳. متغیرهای محیطی را تنظیم و فقط نمونهٔ جدید را اجرا کنید. نسخهٔ ۱٫۰٫۱ همان طرح SQLite نسخهٔ ۲ را دارد. با `/version`، تنظیمات و تاریخچه بررسی کنید. برای بازگشت، فرایند جدید را متوقف کنید و پوشه و پشتیبان قبل از ارتقا را بازیابی کنید؛ تغییرات بعد از پشتیبان در آن وجود ندارند.
+
+### رفع اشکال
+
+| نشانه | راه بررسی |
+|---|---|
+| `No module named telegram` | محیط مجازی را فعال کنید و با همان `python -m pip` فایل وابستگی را نصب کنید. |
+| خطای توکن یا مالک | محیط همان فرایند را تنظیم کنید. شناسهٔ مالک عددی است. توکن افشاشده را در BotFather باطل و جایگزین کنید. |
+| ربات پاسخ نمی‌دهد یا `Conflict` | اتصال به تلگرام و اجرای هم‌زمان نمونهٔ دیگر را بررسی کنید. در گروه روی پیام ریپلای کنید و `/get` بزنید؛ بررسی خودکار مخصوص خصوصی است. |
+| چت پیدا نشد یا گزارش ناقص است | شناسه، عضویت، مجوز ارسال پیام و فایل و دسترسی مدیریت لازم برای همان عملیات را بررسی کنید. در صورت نبود انتخابگر، از `/chat` با شناسه استفاده کنید. |
+| خطای SQLite یا لاگ | دسترسی نوشتن پوشه، فضای دیسک و فرایندهای دیگر را بررسی کنید. فایل‌های `-wal` و `-shm` دیتابیس فعال را حذف نکنید. |
+
+برای گزارش خطا، نسخهٔ Python و کتابخانه، فرمان و نمونهٔ ساختگی قابل تکرار را بفرستید. توکن، لاگ کامل و پیام خصوصی را ضمیمه نکنید. [مستندات Bot API](https://core.telegram.org/bots/api) · [مستندات کتابخانه](https://docs.python-telegram-bot.org/en/v22.8/)
+
+
+<!-- /coderabbit-ai-generated:v1 -->
